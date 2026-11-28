@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HadirPIN — Absensi Siswa</title>
+<style>
+:root{--navy:#14213d;--blue:#315eea;--cyan:#16b8c5;--bg:#f3f6fc;--ink:#172033;--muted:#718096;--line:#e5eaf2;--green:#12845d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(115deg,#14213d,#315eea);color:white;padding:23px max(18px,calc((100% - 1100px)/2))}
+.brand{display:flex;align-items:center;gap:13px}.logo{height:45px;width:45px;border-radius:14px;background:#ffffff25;display:grid;place-items:center;font-size:24px}
+h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#dbeafe;font-size:13px}
+main{max-width:1100px;margin:25px auto;padding:0 17px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 25px #1e3a8a0b;margin-bottom:18px}
+h2{font-size:19px;margin:0 0 7px}h3{font-size:15px;margin:0 0 12px}.muted{font-size:13px;color:var(--muted);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #d8e0ed;border-radius:10px;font:inherit;background:white}
+button{border:0;border-radius:10px;padding:11px 15px;font-weight:750;cursor:pointer;background:#e9efff;color:#2446a2}
+button.primary{background:var(--blue);color:white}button.dark{background:var(--navy);color:white}button.red{background:#fee2e2;color:#a11b1b}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:160px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}.tab.active{background:var(--blue);color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.stat{padding:16px;border-radius:13px;background:#f2f6ff}.stat b{font-size:25px;color:#244fd2;display:block}.stat span{font-size:12px;color:var(--muted)}
+.notice{padding:13px 15px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.6;margin:14px 0}.warn{background:#fff7ed;color:#9a3412}
+.hidden{display:none!important}.center{text-align:center}.pin{font-size:34px;font-weight:900;letter-spacing:8px;color:#1e49ca;padding:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{background:#f8faff;color:#53627a}
+.tablewrap{overflow:auto}.badge{display:inline-block;padding:4px 9px;border-radius:20px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800}
+#appArea{display:none}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+footer{text-align:center;color:#8a96a8;font-size:12px;padding:18px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.card{padding:17px}.stats{gap:7px}.stat{padding:11px}.stat b{font-size:21px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">🔐</div><div><h1>HadirPIN</h1><p>Aplikasi Absensi Siswa Berbasis PIN</p></div></div></header>
+<main>
+<section id="loginScreen" class="card" style="max-width:520px;margin:35px auto">
+<div class="center"><div style="font-size:42px">🎓</div><h2>Selamat Datang di HadirPIN</h2><p class="muted">Silakan masuk sebagai guru atau murid untuk menggunakan sistem absensi.</p></div>
+<label>Masuk sebagai</label><select id="role" onchange="changeRole()"><option value="student">Murid / Siswa</option><option value="teacher">Guru</option></select>
+<div id="teacherLogin" class="hidden"><label>Username guru</label><input id="teacherUser" placeholder="Masukkan username" value="guru"><label>Password guru</label><input id="teacherPass" type="password" placeholder="Masukkan password" value="guru123"></div>
+<div id="studentLogin"><label>Nama lengkap</label><input id="loginName" placeholder="Nama sesuai daftar siswa"><label>NIS / NISN</label><input id="loginNis" placeholder="Nomor induk siswa"><label>Kelas</label><input id="loginClass" placeholder="Contoh: X IPA 1"></div>
+<button class="primary" style="width:100%;margin-top:18px" onclick="login()">Masuk</button>
+<p class="muted center" style="margin-bottom:0">Demo guru: username <b>guru</b>, password <b>guru123</b>.</p>
+</section>
+
+<div id="appArea">
+<div class="topline" style="margin-bottom:14px"><div><b id="welcome"></b><div class="muted" id="roleLabel"></div></div><button class="red" onclick="logout()">Keluar</button></div>
+<div class="tabs" id="teacherTabs"><button class="tab active" data-page="dashboard">📊 Dashboard</button><button class="tab" data-page="session">🔑 Buat PIN</button><button class="tab" data-page="report">📋 Rekap Absensi</button></div>
+<div class="tabs hidden" id="studentTabs"><button class="tab active" data-page="studentPage">📝 Isi Absensi</button><button class="tab" data-page="studentHistory">🕘 Riwayat Saya</button></div>
+
+<section id="dashboard" class="page">
+<div class="card"><h2>Dashboard Guru</h2><p class="muted">Pantau jumlah kehadiran dan kelola sesi absensi kelas.</p>
+<div class="stats"><div class="stat"><b id="statAll">0</b><span>Total catatan absensi</span></div><div class="stat"><b id="statPresent">0</b><span>Hadir hari ini</span></div><div class="stat"><b id="statSessions">0</b><span>Sesi PIN dibuat</span></div></div>
+<div class="notice">Buat PIN pada menu <b>Buat PIN</b>, lalu bagikan PIN kepada siswa. Siswa memasukkan PIN tersebut untuk mencatat kehadiran.</div>
+<h3>Sesi PIN terbaru</h3><div id="sessionSummary" class="muted">Belum ada sesi.</div></div>
+</section>
+
+<section id="session" class="page hidden">
+<div class="card"><h2>Buat Sesi Absensi</h2><p class="muted">Guru membuat PIN untuk mata pelajaran atau kegiatan tertentu.</p>
+<div class="grid"><div><label>Nama sekolah</label><input id="school" value="SMA Negeri 1"><label>Mata pelajaran / kegiatan</label><input id="subject" placeholder="Contoh: PJOK"><label>Kelas</label><input id="sessionClass" placeholder="Contoh: X IPA 1"></div>
+<div><label>Tanggal</label><input type="date" id="sessionDate"><label>Batas waktu PIN (menit)</label><select id="duration"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="45">45 menit</option><option value="60">60 menit</option><option value="120">2 jam</option></select><label>Catatan (opsional)</label><input id="note" placeholder="Contoh: Pertemuan ke-3"></div></div>
+<button class="primary" style="margin-top:16px" onclick="createPin()">＋ Buat PIN Absensi</button>
+<div id="pinResult" class="hidden center notice" style="margin-top:20px"><div>PIN ABSENSI AKTIF</div><div class="pin" id="pinText"></div><b id="pinMeta"></b><p class="muted">Bagikan PIN ini kepada siswa. PIN berlaku sesuai batas waktu yang dipilih.</p><button onclick="copyPin()">Salin PIN</button></div>
+</div></section>
+
+<section id="report" class="page hidden"><div class="card"><div class="topline"><div><h2>Rekap Absensi Semua Siswa</h2><p class="muted">Daftar kehadiran yang tercatat pada perangkat ini.</p></div><button class="primary" onclick="exportCSV()">⬇ Unduh CSV / Excel</button></div>
+<div class="row"><div><label>Filter tanggal</label><input type="date" id="filterDate" onchange="renderReports()"></div><div><label>Cari nama / NIS</label><input id="filterSearch" placeholder="Cari siswa..." oninput="renderReports()"></div></div>
+<div class="tablewrap" style="margin-top:15px"><table><thead><tr><th>No</th><th>Nama</th><th>NIS</th><th>Kelas</th><th>Pelajaran</th><th>Tanggal</th><th>Jam</th><th>Status</th></tr></thead><tbody id="reportRows"></tbody></table></div></div></section>
+
+<section id="studentPage" class="page hidden"><div class="card" style="max-width:650px;margin:auto"><div class="center"><div style="font-size:42px">🗝️</div><h2>Form Absensi Siswa</h2><p class="muted">Masukkan PIN yang diberikan oleh guru.</p></div>
+<div class="notice">Nama: <b id="studentWelcome"></b><br>NIS: <b id="studentNisShow"></b> • Kelas: <b id="studentClassShow"></b></div>
+<label>PIN dari guru</label><input id="studentPin" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 digit PIN" style="text-align:center;font-size:25px;letter-spacing:8px;font-weight:800">
+<label>Status kehadiran</label><select id="studentStatus"><option>Hadir</option><option>Izin</option><option>Sakit</option></select>
+<button class="primary" style="width:100%;margin-top:16px" onclick="submitAttendance()">Kirim Absensi</button><div id="studentMessage" class="notice hidden"></div></div></section>
+
+<section id="studentHistory" class="page hidden"><div class="card"><h2>Riwayat Absensi Saya</h2><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Pelajaran</th><th>Kelas</th><th>Jam</th><th>Status</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+</div>
+</main><footer>HadirPIN • Media Pembelajaran Berbasis ICT</footer>
+<script>
+const $=id=>document.getElementById(id);
+let currentUser=null,lastPin='';
+const read=(k)=>JSON.parse(localStorage.getItem('hadirpin_'+k)||'[]');
+const write=(k,v)=>localStorage.setItem('hadirpin_'+k,JSON.stringify(v));
+const today=()=>new Date().toISOString().slice(0,10);
+$('sessionDate').value=today();
+function changeRole(){const t=$('role').value==='teacher';$('teacherLogin').classList.toggle('hidden',!t);$('studentLogin').classList.toggle('hidden',t);}
+function login(){
+ if($('role').value==='teacher'){
+  if($('teacherUser').value.trim()!=='guru'||$('teacherPass').value!=='guru123'){alert('Username atau password guru salah.');return;}
+  currentUser={role:'teacher',name:'Guru'};
+ }else{
+  const name=$('loginName').value.trim(),nis=$('loginNis').value.trim(),cls=$('loginClass').value.trim();
+  if(!name||!nis||!cls){alert('Lengkapi nama, NIS, dan kelas.');return;}
+  currentUser={role:'student',name,nis,cls};
+ }
+ $('loginScreen').classList.add('hidden');$('appArea').style.display='block';
+ $('welcome').textContent='Halo, '+currentUser.name+'!';$('roleLabel').textContent=currentUser.role==='teacher'?'Akun Guru':'Akun Murid / Siswa';
+ const teacher=currentUser.role==='teacher';$('teacherTabs').classList.toggle('hidden',!teacher);$('studentTabs').classList.toggle('hidden',teacher);
+ if(teacher){showPage('dashboard');renderDashboard();}else{$('studentWelcome').textContent=currentUser.name;$('studentNisShow').textContent=currentUser.nis;$('studentClassShow').textContent=currentUser.cls;showPage('studentPage');renderHistory();}
+}
+function logout(){currentUser=null;$('appArea').style.display='none';$('loginScreen').classList.remove('hidden');}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='report')renderReports();if(id==='studentHistory')renderHistory();}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function createPin(){
+ const subject=$('subject').value.trim(),cls=$('sessionClass').value.trim();if(!subject||!cls){alert('Isi mata pelajaran dan kelas.');return;}
+ const pin=String(Math.floor(100000+Math.random()*900000));
+ const session={pin,school:$('school').value,subject,cls,date:$('sessionDate').value,duration:Number($('duration').value),created:Date.now(),expires:Date.now()+Number($('duration').value)*60000,note:$('note').value};
+ const sessions=read('sessions');sessions.push(session);write('sessions',sessions);lastPin=pin;
+ $('pinText').textContent=pin;$('pinMeta').textContent=subject+' • '+cls+' • berlaku '+session.duration+' menit';$('pinResult').classList.remove('hidden');renderDashboard();
+}
+function copyPin(){if(navigator.clipboard){navigator.clipboard.writeText(lastPin).then(()=>alert('PIN berhasil disalin.')).catch(()=>alert('PIN: '+lastPin));}else alert('PIN: '+lastPin);}
+function submitAttendance(){
+ const pin=$('studentPin').value.trim(),msg=$('studentMessage');msg.classList.remove('hidden');
+ const session=read('sessions').find(s=>s.pin===pin);
+ if(!session){msg.textContent='PIN tidak ditemukan. Periksa kembali PIN dari guru.';msg.className='notice warn';return;}
+ if(Date.now()>session.expires){msg.textContent='Masa berlaku PIN sudah habis. Minta guru membuat PIN baru.';msg.className='notice warn';return;}
+ if(session.cls.toLowerCase()!==currentUser.cls.toLowerCase()){msg.textContent='PIN ini dibuat untuk kelas '+session.cls+'. Kelas akun siswa tidak sesuai.';msg.className='notice warn';return;}
+ const records=read('records');
+ if(records.some(r=>r.pin===pin&&r.nis===currentUser.nis)){msg.textContent='Kamu sudah mengisi absensi untuk sesi ini.';msg.className='notice warn';return;}
+ const now=new Date();records.push({name:currentUser.name,nis:currentUser.nis,cls:currentUser.cls,subject:session.subject,date:session.date,time:now.toLocaleTimeString('id-ID'),status:$('studentStatus').value,pin});
+ write('records',records);msg.textContent='Absensi berhasil dikirim. Terima kasih, '+currentUser.name+'!';msg.className='notice';$('studentPin').value='';renderHistory();
+}
+function renderDashboard(){
+ const records=read('records'),sessions=read('sessions');$('statAll').textContent=records.length;$('statPresent').textContent=records.filter(r=>r.date===today()&&r.status==='Hadir').length;$('statSessions').textContent=sessions.length;
+ $('sessionSummary').innerHTML=sessions.length?sessions.slice().reverse().slice(0,5).map(s=>`<div style="padding:10px 0;border-bottom:1px solid #e8edf5"><b>${esc(s.subject)}</b> — ${esc(s.cls)}<br><span class="muted">PIN ${s.pin} • ${s.date} • ${Date.now()>s.expires?'Kedaluwarsa':'Aktif'}</span></div>`).join(''):'Belum ada sesi PIN.';
+}
+function renderReports(){
+ const date=$('filterDate').value,q=$('filterSearch').value.toLowerCase();
+ const rows=read('records').filter(r=>(!date||r.date===date)&&(!q||r.name.toLowerCase().includes(q)||r.nis.toLowerCase().includes(q)));
+ $('reportRows').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.nis)}</td><td>${esc(r.cls)}</td><td>${esc(r.subject)}</td><td>${r.date}</td><td>${r.time}</td><td><span class="badge">${esc(r.status)}</span></td></tr>`).join(''):'<tr><td colspan="8" class="muted center">Belum ada data absensi.</td></tr>';
+}
+function renderHistory(){const rows=read('records').filter(r=>r.nis===currentUser.nis);$('historyRows').innerHTML=rows.length?rows.slice().reverse().map(r=>`<tr><td>${r.date}</td><td>${esc(r.subject)}</td><td>${esc(r.cls)}</td><td>${r.time}</td><td>${esc(r.status)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted center">Belum ada riwayat absensi.</td></tr>';}
+function exportCSV(){const rs=read('records');if(!rs.length){alert('Belum ada data.');return;}const rows=[['Nama','NIS','Kelas','Mata Pelajaran','Tanggal','Jam','Status','PIN'],...rs.map(r=>[r.name,r.nis,r.cls,r.subject,r.date,r.time,r.status,r.pin])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='rekap-absensi-hadirpin.csv';a.click();URL.revokeObjectURL(a.href);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script></body></html>
